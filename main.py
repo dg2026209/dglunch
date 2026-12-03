@@ -1,5 +1,5 @@
 # main.py
-# 두근두근 급식실 - 밤하늘 테마 + 흰 별똥별 + 큰 별 버튼 + 동점 시상대
+# 두근두근 급식실 - 밤하늘 테마 + 별 버튼 + 동점 가능한 시상대
 
 import random
 import streamlit as st
@@ -29,18 +29,18 @@ def add_heart(index):
     st.session_state["hearts"][index] += 1
 
 
-# 5. 별똥별 HTML 만들기
-#    seed를 고정하면 버튼을 눌러도 별똥별 위치가 바뀌지 않아요.
-rng = random.Random(7)
-meteor_html = ""
-for _ in range(18):
-    left = rng.randint(20, 130)            # 시작 가로 위치 (%) - 오른쪽에서 시작해 왼쪽 아래로 떨어져요
-    length = rng.randint(60, 140)          # 꼬리 길이 (px)
-    duration = rng.randint(4, 9)           # 떨어지는 시간 (초)
-    delay = rng.randint(0, 9)              # 시작 시간 어긋나게 하기 (초)
-    meteor_html += (
-        f'<div class="meteor" style="left:{left}%; height:{length}px; '
-        f'animation-duration:{duration}s; animation-delay:-{delay}s;"></div>'
+# 5. 떨어지는 별 만들기
+#    seed를 고정하면 버튼을 눌러도 별 위치가 바뀌지 않아요.
+rng = random.Random(42)
+star_html = ""
+for _ in range(40):
+    left = rng.randint(0, 100)             # 가로 위치 (%)
+    size = rng.randint(8, 18)              # 별 크기 (px)
+    duration = rng.randint(6, 14)          # 떨어지는 데 걸리는 시간 (초)
+    delay = rng.randint(0, 14)             # 시작을 늦추는 시간 (초)
+    star_html += (
+        f'<div class="falling-star" style="left:{left}%; font-size:{size}px; '
+        f'animation-duration:{duration}s; animation-delay:-{delay}s;">★</div>'
     )
 
 # 6. 밤하늘 테마 CSS
@@ -58,54 +58,32 @@ header[data-testid="stHeader"] {
 .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp span, .stApp label {
     color: #f5f3ff;
 }
-
-/* 별똥별: 위쪽은 투명, 아래쪽(머리)은 흰색인 가는 막대 */
-.meteor {
+/* 떨어지는 별 */
+.falling-star {
     position: fixed;
-    top: -150px;
-    width: 3px;
-    background: linear-gradient(to top, #ffffff, rgba(255, 255, 255, 0));
-    border-radius: 50%;
-    box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.7);  /* 반짝이는 빛 */
-    pointer-events: none;      /* 클릭을 방해하지 않도록 */
+    top: -30px;
+    color: #ffe066;
+    opacity: 0.8;
+    pointer-events: none;   /* 별이 클릭을 방해하지 않도록 */
     z-index: 0;
-    opacity: 0;
-    animation-name: meteor-fall;
+    animation-name: fall;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
 }
-/* 왼쪽 아래 방향으로 대각선 이동 (rotate로 꼬리가 비스듬히 보이게) */
-@keyframes meteor-fall {
-    0%   { transform: translate(0, 0) rotate(45deg); opacity: 0; }
-    10%  { opacity: 1; }
-    70%  { opacity: 1; }
-    100% { transform: translate(-120vh, 120vh) rotate(45deg); opacity: 0; }
+@keyframes fall {
+    0%   { transform: translateY(0) rotate(0deg); opacity: 0; }
+    10%  { opacity: 0.9; }
+    100% { transform: translateY(110vh) rotate(360deg); opacity: 0.2; }
 }
-
-/* 큰 별 버튼 */
-.stApp .stButton button {
-    background: linear-gradient(180deg, #ffe066, #f5b700);
-    border: 3px solid #fff3b0;
-    border-radius: 18px;
-    min-height: 80px;
-    box-shadow: 0 0 14px rgba(255, 224, 102, 0.7);
-    transition: transform 0.15s, box-shadow 0.15s;
+/* 별 버튼 꾸미기 */
+.stApp button {
+    background-color: #1c2766;
+    border: 1px solid #ffe066;
 }
-.stApp .stButton button p {
-    color: #0b1445;
-    font-size: 36px;        /* 별과 숫자 크기 */
-    font-weight: 900;
-    line-height: 1.1;
+.stApp button p {
+    color: #ffe066;
+    font-weight: bold;
 }
-.stApp .stButton button:hover {
-    transform: scale(1.06);
-    box-shadow: 0 0 28px rgba(255, 224, 102, 1);
-    border-color: #ffffff;
-}
-.stApp .stButton button:active {
-    transform: scale(0.96);
-}
-
 /* 시상대 */
 .podium {
     display: flex;
@@ -118,6 +96,7 @@ header[data-testid="stHeader"] {
     flex: 1;
     text-align: center;
 }
+/* 같은 등수의 음식들을 나란히 놓는 줄 */
 .podium-foods {
     display: flex;
     justify-content: center;
@@ -148,7 +127,7 @@ header[data-testid="stHeader"] {
 }
 </style>
 """
-    + f"<div>{meteor_html}</div>",
+    + f'<div>{star_html}</div>',
     unsafe_allow_html=True,
 )
 
@@ -156,18 +135,22 @@ header[data-testid="stHeader"] {
 st.title("🌙 두근두근 급식실")
 st.subheader("12월 3일(목) 점심 메뉴")
 
-# 8. 시상대 만들기 (동점이면 같은 등수로 함께 올라가요)
+# 8. 시상대 만들기
 st.markdown("### 🏆 별을 가장 많이 받은 메뉴")
 
 hearts = st.session_state["hearts"]
 
-# 등수 계산: "나보다 별이 더 많은 메뉴 수 + 1"이 내 등수예요.
-#   예) 별이 5, 5, 3이면 등수는 1, 1, 3
+# 등수 계산 (동점은 같은 등수, 등수는 1, 2, 3 연달아)
+#   1) 별이 1개 이상인 점수를 중복 없이 모아 큰 순서로 정렬해요.
+#   2) 그 점수가 몇 번째로 큰지가 곧 등수예요.
+#   예) 별이 5, 5, 3, 1 -> 점수 목록 [5, 3, 1] -> 등수 1, 1, 2, 3
+distinct_scores = sorted(set(h for h in hearts if h > 0), reverse=True)
+
 places = {1: [], 2: [], 3: []}  # 등수별로 메뉴 번호를 모아 둘 곳
 for i in range(len(menus)):
     if hearts[i] == 0:
         continue  # 별이 없는 메뉴는 시상대에 올리지 않아요
-    rank = 1 + sum(1 for h in hearts if h > hearts[i])
+    rank = distinct_scores.index(hearts[i]) + 1
     if rank <= 3:
         places[rank].append(i)
 
@@ -189,6 +172,7 @@ for rank, height, medal in slots:
         score_text = f"⭐ {hearts[members[0]]}"
         opacity = 1
     else:
+        # 아직 아무도 없는 자리는 흐리게 보여요.
         score_text = "-"
         opacity = 0.35
     podium_html += (
@@ -215,8 +199,7 @@ for i, (menu, image_url) in enumerate(menus):
     with col3:
         st.button(
             f"⭐ {st.session_state['hearts'][i]}",
-            key=f"heart_{i}",            # 번호로 만든 key라서 겹치지 않아요
-            on_click=add_heart,          # 눌렀을 때 실행할 함수
-            args=(i,),                   # 함수에 넘겨 줄 값 (메뉴 번호)
-            use_container_width=True,    # 칸 너비에 꽉 차게 (더 눈에 띄어요)
+            key=f"heart_{i}",       # 번호로 만든 key라서 겹치지 않아요
+            on_click=add_heart,     # 눌렀을 때 실행할 함수
+            args=(i,),              # 함수에 넘겨 줄 값 (메뉴 번호)
         )
