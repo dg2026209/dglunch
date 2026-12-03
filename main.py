@@ -58,6 +58,11 @@ header[data-testid="stHeader"] {
 .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp span, .stApp label {
     color: #f5f3ff;
 }
+/* 메뉴 목록 사진 크기: 칸 너비의 75% (3/4) */
+.stApp [data-testid="stImage"] img {
+    width: 75% !important;
+    border-radius: 10px;
+}
 /* 떨어지는 별 */
 .falling-star {
     position: fixed;
@@ -104,11 +109,12 @@ header[data-testid="stHeader"] {
     gap: 6px;
     flex-wrap: wrap;
 }
+/* 시상대 사진 크기: 64px의 3/4 = 48px */
 .podium-food img {
-    width: 64px;
-    height: 64px;
+    width: 48px;
+    height: 48px;
     object-fit: cover;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 2px solid #ffe066;
 }
 .podium-name {
