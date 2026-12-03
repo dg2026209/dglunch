@@ -50,9 +50,7 @@ for menu in menus:
             key=f"heart_{menu}",          # 버튼마다 다른 이름표(key)가 필요해요
             on_click=add_heart,           # 눌렀을 때 실행할 함수
             args=(menu,),                 # 함수에 넘겨 줄 값 (메뉴 이름)
-        )
-
-# main.py
+        )# main.py
 # 두근두근 급식실 - 메뉴 그림을 보고 하트를 눌러 보는 스트림릿 앱
 
 import streamlit as st
@@ -111,4 +109,3 @@ for menu, image_url in menu_images.items():
             on_click=add_heart,           # 눌렀을 때 실행할 함수
             args=(menu,),                 # 함수에 넘겨 줄 값 (메뉴 이름)
         )
-
