@@ -3,36 +3,103 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>당곡고 급식</title>
+  <title>당곡고 급식 🍓</title>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      padding: 24px 16px;
-      font-family: system-ui, sans-serif;
-      background: #f2f5fa;
-      color: #222;
+      min-height: 100vh;
+      padding: 40px 16px;
+      font-family: "Jua", system-ui, sans-serif;
+      color: #6b3a3f;
+      background: linear-gradient(180deg, #ffc1d3 0%, #ffd9e2 55%, #fff1e6 100%);
     }
+
+    /* 딸기 단면이 놓이는 배경 층 */
+    #background {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .slice { position: absolute; }
+    .stuck { opacity: 0.45; }
+    .floating {
+      bottom: -120px;
+      opacity: 0.9;
+      animation: float linear infinite;
+    }
+    @keyframes float {
+      from { transform: translateY(0) rotate(0deg); }
+      to   { transform: translateY(calc(-100vh - 240px)) rotate(360deg); }
+    }
+    /* 움직임 줄이기를 설정한 사용자에게는 떠다니는 딸기 숨기기 */
+    @media (prefers-reduced-motion: reduce) {
+      .floating { display: none; }
+    }
+
     main {
+      position: relative;
+      z-index: 1;
       max-width: 420px;
       margin: 0 auto;
-      padding: 24px;
-      background: white;
-      border-radius: 16px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      padding: 28px 24px;
+      background: rgba(255, 250, 245, 0.92);
+      border: 4px solid #ff8fab;
+      border-radius: 32px;
+      box-shadow: 0 10px 30px rgba(214, 72, 111, 0.25);
       text-align: center;
     }
-    h1 { margin-top: 0; font-size: 1.5rem; }
-    input { padding: 8px 12px; font-size: 1rem; }
+    h1 { margin-top: 0; font-size: 1.6rem; color: #e5486d; }
+    input {
+      padding: 8px 14px;
+      font: inherit;
+      color: #6b3a3f;
+      background: white;
+      border: 2px solid #ffb3c6;
+      border-radius: 999px;
+    }
     ul { list-style: none; padding: 0; }
-    li { padding: 10px 0; border-bottom: 1px solid #eee; }
-    #calorie { font-weight: bold; color: #2563eb; }
-    #message { color: #666; }
+    li {
+      margin: 8px 0;
+      padding: 10px;
+      background: linear-gradient(90deg, #ffe0e9, #fff4ea);
+      border-radius: 999px;
+    }
+    #calorie:not(:empty) {
+      display: inline-block;
+      padding: 6px 16px;
+      color: white;
+      background: #ff6b8b;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+    #message { color: #a85a68; }
   </style>
 </head>
 <body>
+  <!-- 딸기 단면 원본 그림 (화면에는 안 보이고, 복사해서 사용) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="strawberry" viewBox="0 0 100 110">
+      <!-- 빨간 겉면 -->
+      <path fill="#f0445f" d="M50 108C28 96 4 68 6 42C8 20 30 14 50 24C70 14 92 20 94 42C96 68 72 96 50 108Z"/>
+      <!-- 분홍 속살 -->
+      <path fill="#ff8fa0" d="M50 99C33 88 14 65 15 44C17 28 34 24 50 33C66 24 83 28 85 44C86 65 67 88 50 99Z"/>
+      <!-- 하얀 심 -->
+      <path fill="#fff0ec" d="M50 80C42 70 33 55 36 45C39 37 46 39 50 44C54 39 61 37 64 45C67 55 58 70 50 80Z"/>
+      <!-- 결 -->
+      <path stroke="#ffe3e3" stroke-width="2" stroke-linecap="round" fill="none"
+            d="M36 47L22 43M38 58L24 61M44 70L34 80M64 47L78 43M62 58L76 61M56 70L66 80M50 82V92"/>
+      <!-- 꼭지 -->
+      <path fill="#5fa85a" d="M50 27L28 12L44 15L50 2L56 15L72 12Z"/>
+    </symbol>
+  </svg>
+
+  <div id="background" aria-hidden="true"></div>
+
   <main>
-    <h1>🍚 당곡고 점심 급식</h1>
+    <h1>🍓 당곡고 점심 급식 🥛</h1>
     <label for="date">날짜</label>
     <input type="date" id="date">
 
@@ -42,16 +109,54 @@
   </main>
 
   <script>
+    // ───── 딸기 꾸미기 ─────
+    const background = document.getElementById("background");
+
+    function addSlice(className, styles) {
+      const ns = "http://www.w3.org/2000/svg";
+      const svg = document.createElementNS(ns, "svg");
+      const use = document.createElementNS(ns, "use");
+      use.setAttribute("href", "#strawberry");
+      svg.setAttribute("viewBox", "0 0 100 110");
+      svg.setAttribute("class", `slice ${className}`);
+      Object.assign(svg.style, styles);
+      svg.appendChild(use);
+      background.appendChild(svg);
+    }
+
+    // 배경에 박힌 딸기: [왼쪽 %, 위 %, 크기 px, 기울기]
+    [
+      [3, 6, 90, -25], [82, 4, 70, 20], [12, 40, 55, 15], [88, 34, 100, -15],
+      [2, 74, 110, 30], [78, 72, 80, -30], [30, 90, 60, 10], [60, 92, 75, -10]
+    ].forEach(([x, y, size, angle]) => {
+      addSlice("stuck", {
+        left: `${x}%`,
+        top: `${y}%`,
+        width: `${size}px`,
+        transform: `rotate(${angle}deg)`
+      });
+    });
+
+    // 떠다니는 딸기
+    for (let i = 0; i < 10; i++) {
+      const duration = 12 + Math.random() * 10;
+      addSlice("floating", {
+        left: `${i * 10 + Math.random() * 5}%`,
+        width: `${28 + Math.random() * 32}px`,
+        animationDuration: `${duration}s`,
+        animationDelay: `${-Math.random() * duration}s`
+      });
+    }
+
+    // ───── 급식 불러오기 ─────
     const API_URL = "https://open.neis.go.kr/hub/mealServiceDietInfo";
     const dateInput = document.getElementById("date");
     const message = document.getElementById("message");
     const menuList = document.getElementById("menu");
     const calorie = document.getElementById("calorie");
 
-    // 가장 마지막에 보낸 요청의 번호
     let latestRequest = 0;
 
-    // 한국 시간 기준 오늘 날짜를 YYYY-MM-DD 형태로 만들기
     function getKoreaToday() {
       const parts = new Intl.DateTimeFormat("en-US", {
         timeZone: "Asia/Seoul",
@@ -64,7 +169,6 @@
       return `${get("year")}-${get("month")}-${get("day")}`;
     }
 
-    // 메뉴 뒤의 알레르기 번호 "(1.5.6.)" 제거
     function removeAllergy(name) {
       return name.replace(/\s*\([\d.\s]+\)/g, "").trim();
     }
@@ -85,8 +189,6 @@
 
     async function loadMeal() {
       const requestId = ++latestRequest;
-
-      // 이전 결과 지우기
       menuList.innerHTML = "";
       calorie.textContent = "";
 
@@ -94,7 +196,7 @@
         message.textContent = "날짜를 선택해 주세요.";
         return;
       }
-      message.textContent = "불러오는 중...";
+      message.textContent = "불러오는 중... 🍓";
 
       const params = new URLSearchParams({
         Type: "json",
@@ -109,7 +211,6 @@
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
 
-        // 그사이 다른 날짜를 골랐다면 이 결과는 버리기
         if (requestId !== latestRequest) return;
 
         if (data.mealServiceDietInfo) {
