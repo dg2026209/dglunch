@@ -5,13 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>두근두근 급식실</title>
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; }
-    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #eee; }
-    button { font-size: 16px; padding: 6px 14px; border-radius: 8px; border: 1px solid #ccc; background: #fff; cursor: pointer; }
+    html { background: #0b1038; min-height: 100%; }
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 24px auto; padding: 0 16px; color: #f4f4ff; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #2c336b; }
+
+    /* 별 모양 버튼: clip-path로 꼭짓점 10개를 이어 오려 낸다 */
+    button.star {
+      flex-shrink: 0; width: 72px; height: 72px; padding: 6px 0 0; border: none; cursor: pointer;
+      font-size: 15px; font-weight: bold; color: #0b1038; background: #ffd84d;
+      clip-path: polygon(50% 0%, 63% 32%, 98% 35%, 72% 58%, 79% 93%, 50% 75%, 21% 93%, 28% 58%, 2% 35%, 37% 32%);
+      transition: transform 0.2s;
+    }
+    button.star:hover, button.star:focus-visible { transform: scale(1.15) rotate(8deg); background: #fff0a6; }
+    button.star:disabled { opacity: 0.5; cursor: wait; }
+
+    /* 별똥별: 글자 뒤에 깔고, 클릭을 방해하지 않게 한다 */
+    #sky { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: -1; }
+    .meteor {
+      position: absolute; width: 120px; height: 2px; border-radius: 2px; opacity: 0;
+      background: linear-gradient(to right, transparent, #fff);
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      0%   { transform: rotate(135deg) translateX(0); opacity: 0; }
+      10%  { opacity: 1; }
+      70%  { opacity: 0.8; }
+      100% { transform: rotate(135deg) translateX(100vmax); opacity: 0; }
+    }
+    /* 움직임 줄이기를 켠 사람에게는 별똥별을 숨긴다 */
+    @media (prefers-reduced-motion: reduce) { #sky { display: none; } }
   </style>
 </head>
 <body>
-  <h1>두근두근 급식실</h1>
+  <div id="sky"></div>
+  <h1>🌠 두근두근 급식실</h1>
   <p id="info">오늘 메뉴를 불러오는 중…</p>
   <div id="menus"></div>
 
@@ -39,6 +66,18 @@
       return { counts: {}, ...result };
     }
 
+    // 별똥별 20개를 만들어 위치, 시작 시간, 속도를 무작위로 정한다
+    const sky = document.getElementById("sky");
+    for (let i = 0; i < 20; i++) {
+      const meteor = document.createElement("div");
+      meteor.className = "meteor";
+      meteor.style.top = `${Math.random() * 70 - 20}%`;
+      meteor.style.left = `${Math.random() * 120}%`;
+      meteor.style.animationDelay = `${Math.random() * 6}s`;
+      meteor.style.animationDuration = `${2 + Math.random() * 3}s`;
+      sky.append(meteor);
+    }
+
     const NEIS = "https://open.neis.go.kr/hub/mealServiceDietInfo";
     const DAY = 24 * 60 * 60 * 1000;
     const ymd = date => date.toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }).replaceAll("-", "");
@@ -54,61 +93,4 @@
         const data = await (await fetch(NEIS + "?" + params)).json();
         if (!data.mealServiceDietInfo) continue;                // 이 주에는 급식이 없다
         const row = data.mealServiceDietInfo[1].row.at(-1);     // 날짜순으로 오므로 마지막 줄이 가장 최근
-        // 메뉴는 <br/>로 이어져 온다. 나누고, 뒤의 (알레르기 번호)를 지운다
-        const menus = row.DDISH_NM.split("<br/>").map(item => item.replace(/\([0-9.\s]*\)/g, "").trim()).filter(item => item);
-        return { day: row.MLSV_YMD, menus: menus };
-      }
-      return null;
-    }
-
-    // 화면에 보일 안내: 오늘 급식이 아니면 며칠 급식인지 알려 준다
-    function label(day) {
-      const date = `${Number(day.slice(4, 6))}월 ${Number(day.slice(6, 8))}일`;
-      return day === ymd(new Date()) ? `오늘(${date}) 점심입니다.` : `오늘은 급식이 없어 최근 급식(${date})을 보여 줍니다.`;
-    }
-
-    let hearts = null;     // 시트에서 읽은 메뉴별 하트 수 (아직 못 읽었으면 null)
-    let loading = true;    // 처음 읽는 동안에는 버튼을 누를 수 없다
-
-    // 시트에서 하트 수를 읽는다. 실패하면 전에 읽은 값을 그대로 둔다
-    async function loadHearts(day) {
-      const result = await callSheet({ date: day });
-      if (result.ok) hearts = result.counts;
-    }
-
-    function draw(day, menus) {
-      const box = document.getElementById("menus");
-      box.innerHTML = "";
-      for (const menu of menus) {
-        const row = document.createElement("div");
-        row.className = "row";
-        row.innerHTML = `<span>${menu}</span>`;
-        const button = document.createElement("button");
-        const count = loading ? "…" : hearts ? hearts[menu] || 0 : "?";
-        button.textContent = `❤️ ${count}`;
-        button.disabled = loading;
-        button.onclick = async () => {
-          const result = await callSheet({ date: day, menu: menu });   // 1. 저장
-          if (!result.ok) return;
-          document.body.inert = true;     // 다시 읽는 동안에도 잠근다
-          await loadHearts(day);          // 2. 시트의 하트 수 읽기
-          draw(day, menus);               // 3. 화면 다시 그리기
-          document.body.inert = false;
-        };
-        row.append(button);
-        box.append(row);
-      }
-    }
-
-    getMeal().then(async meal => {
-      const info = document.getElementById("info");
-      if (!meal) { info.textContent = "급식을 찾지 못했습니다."; return; }
-      info.textContent = label(meal.day) + " 좋아하는 메뉴에 하트를 눌러 주세요.";
-      draw(meal.day, meal.menus);     // 메뉴를 먼저 보여 주고
-      await loadHearts(meal.day);     // 하트 수를 읽은 뒤
-      loading = false;
-      draw(meal.day, meal.menus);     // 다시 그린다
-    }).catch(() => { document.getElementById("info").textContent = "나이스에 연결하지 못했습니다. 잠시 뒤 새로고침하세요."; });
-  </script>
-</body>
-</html>
+        // 메뉴는 <br/>로 이어져 온다. 나누고, 뒤의 (알레르기 번호)를 
